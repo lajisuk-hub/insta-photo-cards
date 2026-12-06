@@ -61,3 +61,4 @@ body { background: #f5f1ea; color: #2d2620; font-family: -apple-system, 'Apple S
 .thumbs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 8px; }
 .thumbs a { text-decoration: none; color: #4a3b2e; font-size: 12px; text-align: center; }
 .thumbs img { width: 100%; aspect-ratio: 4 / 5; object-fit: cover; border-radius: 6px; display: block; }
+.tone { position: absolute; inset: 0; pointer-events: none; }

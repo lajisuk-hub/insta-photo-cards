@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useRef, useState, useCallback } from 'react';
 import JSZip from 'jszip';
-import { W, H, L, headSize, photoBox, drawCard } from '../../card';
+import { W, H, L, headSize, photoBox, drawCard, photoTone } from '../../card';
 import { load, save } from '../../store';
 
 // 미리보기 글을 눌러 바로 고치기 (다른 곳을 누르면 저장)
@@ -66,7 +66,7 @@ async function buildSet(t, st, imgs) {
     const card = st.cards[i];
     drawCard(c.getContext('2d'), {
       img: imgs[i], adj: card.adj, brand: st.brand, head: card.head, body: card.body,
-      index: i + 1, total: st.cards.length,
+      index: i + 1, total: st.cards.length, tone: card.photo ? photoTone(imgs[i], card.adj) : 0,
     });
     const blob = await new Promise((r) => c.toBlob(r, 'image/jpeg', 0.92));
     const name = `${t.id}_${String(i + 1).padStart(2, '0')}.jpg`;
@@ -106,6 +106,7 @@ function Card({ t, i, total, card, brand, img, onChange, onBrand, file }) {
   const box = img ? photoBox(img.naturalWidth, img.naturalHeight, card.adj) : null;
   const src = card.photo || `/t/${t.id}/${t.slides[i].photo}`;
   const hs = headSize(card.head);
+  const tone = card.photo && img ? photoTone(img, card.adj) : 0;
 
   const onDown = (e) => {
     if (!adjusting || !box) return;
@@ -135,6 +136,11 @@ function Card({ t, i, total, card, brand, img, onChange, onBrand, file }) {
           {box && (
             <img className="photo" src={src} alt="" draggable={false}
               style={{ left: box.x, top: box.y, width: box.w, height: box.h }} />
+          )}
+          {tone > 0 && (
+            <div className="tone" style={{
+              background: `linear-gradient(180deg, rgba(20,15,10,${tone}) 0%, rgba(20,15,10,${tone * 0.5}) 60%, rgba(20,15,10,0) 85%), rgba(20,15,10,${tone * 0.55})`,
+            }} />
           )}
           <div className="shade" />
           <div className="count">{i + 1}/{total}</div>
