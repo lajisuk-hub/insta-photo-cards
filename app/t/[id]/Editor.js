@@ -230,7 +230,10 @@ export default function Editor({ t }) {
   // 예전에 고친 내용 불러오기 (불러오기 전에는 절대 저장하지 않음)
   useEffect(() => {
     load(key).then((v) => {
-      if (v && Array.isArray(v.cards) && v.cards.length === t.slides.length) setSt({ ...fresh(), ...v });
+      if (v && Array.isArray(v.cards) && v.cards.length === t.slides.length) {
+        if (!v.caption || (t.oldCaptions || []).includes(v.caption)) v.caption = t.caption;
+        setSt({ ...fresh(), ...v });
+      }
       setLoaded(true);
     });
     document.fonts.load('40px Suseong').then(() => setFontOk(true), () => setFontOk(true));
@@ -331,7 +334,7 @@ export default function Editor({ t }) {
 
       <section className="caption">
         <b>✍️ 게시물에 쓸 글</b>
-        <textarea value={st.caption} rows={5} onChange={(e) => setSt((p) => ({ ...p, caption: e.target.value }))} />
+        <textarea value={st.caption} rows={12} onChange={(e) => setSt((p) => ({ ...p, caption: e.target.value }))} />
         <button className="btn" onClick={async () => {
           try { await navigator.clipboard.writeText(st.caption); setCopied(true); setTimeout(() => setCopied(false), 1500); } catch { alert('복사가 안 돼요. 글을 길게 눌러 복사해 주세요.'); }
         }}>{copied ? '✔ 복사했어요' : '📋 글 복사'}</button>
