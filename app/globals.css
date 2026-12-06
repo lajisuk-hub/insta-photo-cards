@@ -51,3 +51,13 @@ body { background: #f5f1ea; color: #2d2620; font-family: -apple-system, 'Apple S
 .saveBar .row { margin-top: 6px; }
 .hint { font-size: 12px; color: #8a7a6a; margin-top: 6px; }
 .reset { display: block; background: none; border: none; color: #a09080; font-size: 12px; text-decoration: underline; margin-top: 6px; cursor: pointer; }
+.choose { display: flex; flex-direction: column; gap: 12px; margin-top: 16px; }
+.opt { background: #fff; border-radius: 16px; padding: 14px; box-shadow: 0 2px 10px rgba(0,0,0,.06); border: 2px solid #efe4d3; }
+.optTitle { font-size: 18px; font-weight: 800; color: #a0522d; }
+.optDesc { font-size: 14px; line-height: 1.6; color: #4a4038; margin: 4px 0 2px; }
+.opt > .btn { margin-top: 10px; }
+.each { margin-top: 10px; font-size: 14px; color: #7a6650; }
+.each summary { cursor: pointer; }
+.thumbs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 8px; }
+.thumbs a { text-decoration: none; color: #4a3b2e; font-size: 12px; text-align: center; }
+.thumbs img { width: 100%; aspect-ratio: 4 / 5; object-fit: cover; border-radius: 6px; display: block; }

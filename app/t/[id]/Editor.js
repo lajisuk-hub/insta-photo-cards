@@ -56,6 +56,38 @@ async function fileToDataUrl(file) {
   }
 }
 
+// 카드 묶음(7장 JPEG + zip)을 휴대폰 안에서 만든다
+async function buildSet(t, st, imgs) {
+  const files = [];
+  const zip = new JSZip();
+  for (let i = 0; i < st.cards.length; i++) {
+    const c = document.createElement('canvas');
+    c.width = W; c.height = H;
+    const card = st.cards[i];
+    drawCard(c.getContext('2d'), {
+      img: imgs[i], adj: card.adj, brand: st.brand, head: card.head, body: card.body,
+      index: i + 1, total: st.cards.length,
+    });
+    const blob = await new Promise((r) => c.toBlob(r, 'image/jpeg', 0.92));
+    const name = `${t.id}_${String(i + 1).padStart(2, '0')}.jpg`;
+    files.push({ name, url: URL.createObjectURL(blob), file: new File([blob], name, { type: 'image/jpeg' }) });
+    zip.file(name, blob);
+  }
+  const zipBlob = await zip.generateAsync({ type: 'blob' });
+  return { files, zipBlob };
+}
+
+async function shareFiles(files, title) {
+  try {
+    await navigator.share({ files: files.map((f) => f.file), title });
+  } catch (e) {
+    if (e && e.name !== 'AbortError') alert('공유 창을 열 수 없어요. 옆의 「한 번에 받기」를 눌러 주세요.');
+  }
+}
+function canShareFiles(set) {
+  return typeof navigator !== 'undefined' && set && navigator.canShare && navigator.canShare({ files: set.files.map((f) => f.file) });
+}
+
 function Card({ t, i, total, card, brand, img, onChange, onBrand, file }) {
   const wrapRef = useRef(null);
   const inputRef = useRef(null);
@@ -174,6 +206,20 @@ export default function Editor({ t }) {
   const [out, setOut] = useState(null); // { files:[{name,url,file}], zipUrl }
   const [busy, setBusy] = useState(true);
   const [copied, setCopied] = useState(false);
+  const [base, setBase] = useState(null); // 원장님이 만든 그대로의 카드 묶음
+
+  // 기본 카드 그대로 받기용 묶음은 한 번만 만든다 (내가 고친 것과 상관없이 늘 원본)
+  useEffect(() => {
+    if (!fontOk) return;
+    let alive = true;
+    (async () => {
+      const im = await Promise.all(t.slides.map((sl) => loadImg(`/t/${t.id}/${sl.photo}`).catch(() => null)));
+      const { files, zipBlob } = await buildSet(t, fresh(), im);
+      if (alive) setBase({ files, zipUrl: URL.createObjectURL(zipBlob) });
+    })();
+    return () => { alive = false; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [fontOk]);
 
   // 예전에 고친 내용 불러오기 (불러오기 전에는 절대 저장하지 않음)
   useEffect(() => {
@@ -207,22 +253,7 @@ export default function Editor({ t }) {
     setBusy(true);
     let alive = true;
     const id = setTimeout(async () => {
-      const files = [];
-      const zip = new JSZip();
-      for (let i = 0; i < st.cards.length; i++) {
-        const c = document.createElement('canvas');
-        c.width = W; c.height = H;
-        const card = st.cards[i];
-        drawCard(c.getContext('2d'), {
-          img: imgs[i], adj: card.adj, brand: st.brand, head: card.head, body: card.body,
-          index: i + 1, total: st.cards.length,
-        });
-        const blob = await new Promise((r) => c.toBlob(r, 'image/jpeg', 0.92));
-        const name = `${t.id}_${String(i + 1).padStart(2, '0')}.jpg`;
-        files.push({ name, url: URL.createObjectURL(blob), file: new File([blob], name, { type: 'image/jpeg' }) });
-        zip.file(name, blob);
-      }
-      const zipBlob = await zip.generateAsync({ type: 'blob' });
+      const { files, zipBlob } = await buildSet(t, st, imgs);
       if (!alive) { files.forEach((f) => URL.revokeObjectURL(f.url)); return; }
       setOut((old) => {
         if (old) { old.files.forEach((f) => URL.revokeObjectURL(f.url)); URL.revokeObjectURL(old.zipUrl); }
@@ -237,15 +268,9 @@ export default function Editor({ t }) {
     setSt((p) => ({ ...p, cards: p.cards.map((c, j) => (j === i ? { ...c, ...patch } : c)) }));
   }, []);
 
-  const canShare = typeof navigator !== 'undefined' && out && navigator.canShare && navigator.canShare({ files: out.files.map((f) => f.file) });
-
-  const shareAll = async () => {
-    try {
-      await navigator.share({ files: out.files.map((f) => f.file), title: t.title });
-    } catch (e) {
-      if (e && e.name !== 'AbortError') alert('공유 창을 열 수 없어요. 아래 「한 번에 받기」를 눌러 주세요.');
-    }
-  };
+  const canShare = canShareFiles(out);
+  const baseShare = canShareFiles(base);
+  const shareAll = () => shareFiles(out.files, t.title);
 
   const mine = st.cards.filter((c) => c.photo).length;
 
@@ -254,12 +279,43 @@ export default function Editor({ t }) {
       <header className="top">
         <a href="/" className="back">← 처음</a>
         <h1>{t.title}</h1>
-        <p className="lead">
-          카드마다 <b>📷 내 사진 넣기</b>를 누르면 사진이 바로 바뀌어요. 안 바꾼 카드는 기본 사진 그대로예요.
-          <br />✏️ 카드 위의 <b>글을 누르면 바로 고칠 수 있어요.</b> (다른 곳을 누르면 저장)
-        </p>
         <p className="safe">🔒 사진은 이 휴대폰 안에서만 쓰이고 인터넷 어디에도 올라가지 않아요.</p>
       </header>
+
+      <section className="choose">
+        <div className="opt">
+          <div className="optTitle">① 그대로 받기</div>
+          <div className="optDesc">만들어 둔 카드 {t.slides.length}장을 기본 사진 그대로 받아요.</div>
+          <div className="row">
+            {baseShare && (
+              <button className="btn primary" onClick={() => shareFiles(base.files, t.title)}>📲 사진첩에 저장</button>
+            )}
+            {base ? (
+              <a className={'btn ' + (baseShare ? '' : 'primary')} href={base.zipUrl} download={`${t.id}_기본카드${t.slides.length}장.zip`}>📦 {t.slides.length}장 한 번에 받기</a>
+            ) : (
+              <button className="btn" disabled>준비 중…</button>
+            )}
+          </div>
+          {base && (
+            <details className="each">
+              <summary>한 장씩 받기</summary>
+              <div className="thumbs">
+                {base.files.map((f, i) => (
+                  <a key={i} href={f.url} download={f.name}><img src={f.url} alt="" /><span>⬇ {i + 1}</span></a>
+                ))}
+              </div>
+            </details>
+          )}
+        </div>
+        <div className="opt">
+          <div className="optTitle">② 내 사진 넣어서 받기</div>
+          <div className="optDesc">
+            아래 카드마다 <b>📷 내 사진 넣기</b>를 누르세요. 안 바꾼 카드는 기본 사진 그대로 들어가요.
+            ✏️ 카드 위의 <b>글을 누르면 바로 고칠 수 있어요.</b> 다 되면 맨 아래 「저장」을 누르세요.
+          </div>
+          <button className="btn" onClick={() => document.querySelector('.cardBox')?.scrollIntoView({ behavior: 'smooth' })}>↓ 카드 고치러 가기</button>
+        </div>
+      </section>
 
       {st.cards.map((c, i) => (
         <Card key={i} t={t} i={i} total={st.cards.length} card={c} brand={st.brand} img={imgs[i]}
@@ -277,7 +333,7 @@ export default function Editor({ t }) {
 
       <div className="spacer" />
       <footer className="saveBar">
-        <div className="saveInfo">{busy ? '저장할 그림 만드는 중…' : `카드 ${st.cards.length}장 준비됐어요 (내 사진 ${mine}장)`}</div>
+        <div className="saveInfo">{busy ? '저장할 그림 만드는 중…' : `② 내가 고친 카드 ${st.cards.length}장 저장 (내 사진 ${mine}장)`}</div>
         <div className="row">
           {canShare && (
             <button className="btn primary big" disabled={busy} onClick={shareAll}>📲 사진첩에 모두 저장</button>
