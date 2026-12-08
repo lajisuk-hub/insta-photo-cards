@@ -301,7 +301,7 @@ export default function Editor({ t }) {
     if (!fontOk) return;
     let alive = true;
     (async () => {
-      const im = await Promise.all(t.slides.map((sl) => loadImg(`/t/${t.id}/${sl.photo}`).catch(() => null)));
+      const im = await Promise.all(t.slides.map((sl) => (sl.photo ? loadImg(`/t/${t.id}/${sl.photo}`).catch(() => null) : null)));
       const { files, zipBlob } = await buildSet(t, fresh(), im);
       if (alive) setBase({ files, zipUrl: URL.createObjectURL(zipBlob) });
     })();
@@ -329,11 +329,11 @@ export default function Editor({ t }) {
   }, [st, loaded, key]);
 
   // 카드마다 사진 불러오기
-  const srcs = st.cards.map((c, i) => c.photo || `/t/${t.id}/${t.slides[i].photo}`);
+  const srcs = st.cards.map((c, i) => c.photo || (t.slides[i].photo ? `/t/${t.id}/${t.slides[i].photo}` : ''));
   const srcKey = srcs.map((s) => s.slice(-40) + s.length).join('|');
   useEffect(() => {
     let alive = true;
-    Promise.all(srcs.map((s) => loadImg(s).catch(() => null))).then((a) => alive && setImgs(a));
+    Promise.all(srcs.map((s) => (s ? loadImg(s).catch(() => null) : null))).then((a) => alive && setImgs(a));
     return () => { alive = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [srcKey]);
