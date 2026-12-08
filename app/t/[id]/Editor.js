@@ -281,7 +281,7 @@ function Card({ t, i, total, card, brand, img, onChange, onBrand, file }) {
 }
 
 export default function Editor({ t }) {
-  const key = 'state:' + t.id;
+  const key = 'state:' + t.id + (t.ver ? ':' + t.ver : ''); // 글을 크게 고치면 ver를 올려 예전 저장분 대신 새 글을 보여 줌
   const fresh = () => ({
     brand: t.brand,
     caption: t.caption,
