@@ -17,14 +17,16 @@ export function headSize(head) {
 }
 
 // 사진을 카드에 꽉 차게 놓을 크기와 위치 (zoom 1 = 딱 맞게, ox/oy = 가운데에서 옮긴 거리)
-export function photoBox(nw, nh, adj = {}) {
+// frame = 사진이 들어갈 자리(기본은 카드 전체). x/y는 카드 기준 위치.
+export function photoBox(nw, nh, adj = {}, frame = { x: 0, y: 0, w: W, h: H }) {
+  const FW = frame.w, FH = frame.h;
   const zoom = adj.zoom || 1;
-  const s = Math.max(W / nw, H / nh) * zoom;
+  const s = Math.max(FW / nw, FH / nh) * zoom;
   const w = nw * s, h = nh * s;
-  const maxX = (w - W) / 2, maxY = (h - H) / 2;
+  const maxX = (w - FW) / 2, maxY = (h - FH) / 2;
   const ox = Math.max(-maxX, Math.min(maxX, adj.ox || 0));
   const oy = Math.max(-maxY, Math.min(maxY, adj.oy || 0));
-  return { x: (W - w) / 2 + ox, y: (H - h) / 2 + oy, w, h, ox, oy };
+  return { x: frame.x + (FW - w) / 2 + ox, y: frame.y + (FH - h) / 2 + oy, w, h, ox, oy };
 }
 
 // 내 사진 톤다운: 글씨가 놓이는 윗부분이 밝을수록 더 어둡게 (0 ~ 0.45)

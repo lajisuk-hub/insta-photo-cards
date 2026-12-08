@@ -3,6 +3,9 @@ import { useEffect, useRef, useState, useCallback } from 'react';
 import JSZip from 'jszip';
 import { W, H, L, headSize, photoBox, drawCard, photoTone } from '../../card';
 import { load, save } from '../../store';
+import { LAYOUTS, FONTS, drawLayout, photoFrame } from '../../layouts';
+
+const SHADOW = '0 2px 12px rgba(0,0,0,.35)';
 
 // 미리보기 글을 눌러 바로 고치기 (다른 곳을 누르면 저장)
 function EditableText({ value, onChange, className, style, disabled }) {
@@ -64,10 +67,19 @@ async function buildSet(t, st, imgs) {
     const c = document.createElement('canvas');
     c.width = W; c.height = H;
     const card = st.cards[i];
-    drawCard(c.getContext('2d'), {
-      img: imgs[i], adj: card.adj, brand: st.brand, head: card.head, body: card.body,
-      index: i + 1, total: st.cards.length, tone: card.photo ? photoTone(imgs[i], card.adj) : 0,
-    });
+    const layout = t.slides[i].layout;
+    if (layout) {
+      const lay = LAYOUTS[layout];
+      drawLayout(c.getContext('2d'), {
+        layout, img: imgs[i], adj: card.adj, card, index: i + 1, total: st.cards.length,
+        tone: lay.tone && card.photo ? photoTone(imgs[i], card.adj) : 0,
+      });
+    } else {
+      drawCard(c.getContext('2d'), {
+        img: imgs[i], adj: card.adj, brand: st.brand, head: card.head, body: card.body,
+        index: i + 1, total: st.cards.length, tone: card.photo ? photoTone(imgs[i], card.adj) : 0,
+      });
+    }
     const blob = await new Promise((r) => c.toBlob(r, 'image/jpeg', 0.92));
     const name = `${t.id}_${String(i + 1).padStart(2, '0')}.jpg`;
     files.push({ name, url: URL.createObjectURL(blob), file: new File([blob], name, { type: 'image/jpeg' }) });
@@ -88,6 +100,64 @@ function canShareFiles(set) {
   return typeof navigator !== 'undefined' && set && navigator.canShare && navigator.canShare({ files: set.files.map((f) => f.file) });
 }
 
+// 여러 모양 카드의 화면 미리보기 (layouts.js 숫자를 그대로 사용 → 저장 그림과 같음)
+function LayoutStage({ lay, card, box, src, tone, i, total, adjusting, onChange }) {
+  const f = photoFrame(lay);
+  const bx = lay.box;
+  const center = bx.align === 'center';
+  let first = true;
+  return (
+    <div className="lstage" style={{ background: lay.bg || '#222' }}>
+      {box && lay.photo === 'full' && (
+        <img className="photo" src={src} alt="" draggable={false}
+          style={{ left: box.x, top: box.y, width: box.w, height: box.h }} />
+      )}
+      {box && lay.photo === 'frame' && (
+        <div className="lframe" style={{ left: f.x, top: f.y, width: f.w, height: f.h, borderRadius: f.r }}>
+          <img className="photo" src={src} alt="" draggable={false}
+            style={{ left: box.x - f.x, top: box.y - f.y, width: box.w, height: box.h }} />
+        </div>
+      )}
+      {tone > 0 && (
+        <div className="tone" style={{
+          background: `linear-gradient(180deg, rgba(15,20,10,${tone}) 0%, rgba(15,20,10,${tone * 0.5}) 60%, rgba(15,20,10,0) 85%), rgba(15,20,10,${tone * 0.55})`,
+        }} />
+      )}
+      {lay.shade && <div className="tone" style={{ background: 'linear-gradient(180deg, rgba(15,20,10,.5) 0%, rgba(15,20,10,.2) 42%, rgba(0,0,0,0) 66%)' }} />}
+      {lay.wash && <div className="tone" style={{ background: lay.wash }} />}
+      {lay.panel && (
+        <div className="lpanel" style={{ left: lay.panel.x, top: lay.panel.y, width: lay.panel.w, height: lay.panel.h, borderRadius: lay.panel.r }} />
+      )}
+      {lay.count && <div className="count" style={{ fontFamily: 'Pretendard', background: 'rgba(40,40,40,.8)' }}>{i + 1}/{total}</div>}
+      <div className="ltext" style={{
+        left: bx.x, width: bx.w, textAlign: center ? 'center' : 'left',
+        top: center ? bx.center : bx.top, transform: center ? 'translateY(-50%)' : undefined,
+      }}>
+        {lay.blocks.map((bl) => {
+          const v = card[bl.k] || '';
+          const gap = first ? 0 : bl.gap || 0;
+          if (v.trim()) first = false;
+          const common = { fontFamily: bl.font, fontSize: bl.size, color: bl.color };
+          if (bl.pill) {
+            return (
+              <div key={bl.k} style={{ marginTop: gap }}>
+                <div className="lpill" style={{ ...common, height: bl.pill.h, lineHeight: bl.pill.h + 'px', padding: `0 ${bl.pill.pad}px`, borderRadius: bl.pill.h / 2, background: bl.pill.bg }}>
+                  <EditableText value={v} onChange={(x) => onChange({ [bl.k]: x })} disabled={adjusting} />
+                </div>
+              </div>
+            );
+          }
+          return (
+            <EditableText key={bl.k} value={v} onChange={(x) => onChange({ [bl.k]: x })} disabled={adjusting}
+              className={v ? '' : 'emptyBody'}
+              style={{ ...common, marginTop: gap, lineHeight: bl.lh, textShadow: bl.shadow ? SHADOW : 'none' }} />
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
 function Card({ t, i, total, card, brand, img, onChange, onBrand, file }) {
   const wrapRef = useRef(null);
   const inputRef = useRef(null);
@@ -103,10 +173,14 @@ function Card({ t, i, total, card, brand, img, onChange, onBrand, file }) {
     return () => ro.disconnect();
   }, []);
 
-  const box = img ? photoBox(img.naturalWidth, img.naturalHeight, card.adj) : null;
+  const layout = t.slides[i].layout;
+  const lay = layout ? LAYOUTS[layout] : null;
+  const hasPhoto = !lay || !!lay.photo;
+  const frame = lay ? photoFrame(lay) : undefined;
+  const box = img && hasPhoto ? photoBox(img.naturalWidth, img.naturalHeight, card.adj, frame) : null;
   const src = card.photo || `/t/${t.id}/${t.slides[i].photo}`;
   const hs = headSize(card.head);
-  const tone = card.photo && img ? photoTone(img, card.adj) : 0;
+  const tone = card.photo && img && (!lay || lay.tone) ? photoTone(img, card.adj) : 0;
 
   const onDown = (e) => {
     if (!adjusting || !box) return;
@@ -120,7 +194,7 @@ function Card({ t, i, total, card, brand, img, onChange, onBrand, file }) {
       ...card.adj,
       ox: d.ox + (e.clientX - d.x) / k,
       oy: d.oy + (e.clientY - d.y) / k,
-    });
+    }, frame);
     onChange({ adj: { ...card.adj, ox: nb.ox, oy: nb.oy } });
   };
   const onUp = () => (drag.current = null);
@@ -129,10 +203,14 @@ function Card({ t, i, total, card, brand, img, onChange, onBrand, file }) {
     <section className="cardBox">
       <div className="cardHead">
         <b>{i + 1}번째 카드</b>
-        <span className={card.photo ? 'tag mine' : 'tag'}>{card.photo ? '내 사진' : '기본 사진'}</span>
+        <span className={card.photo ? 'tag mine' : 'tag'}>{!hasPhoto ? '글 카드' : card.photo ? '내 사진' : '기본 사진'}</span>
       </div>
       <div className="card" ref={wrapRef} style={{ height: H * k }}>
         <div className="stage" style={{ transform: `scale(${k})` }}>
+          {lay ? (
+            <LayoutStage lay={lay} card={card} box={box} src={src} tone={tone} i={i} total={total}
+              adjusting={adjusting} onChange={onChange} />
+          ) : (<>
           {box && (
             <img className="photo" src={src} alt="" draggable={false}
               style={{ left: box.x, top: box.y, width: box.w, height: box.h }} />
@@ -153,6 +231,7 @@ function Card({ t, i, total, card, brand, img, onChange, onBrand, file }) {
               className={card.body ? '' : 'emptyBody'}
               style={{ marginTop: L.bodyGap, fontSize: L.body.size, lineHeight: L.body.lh, maxWidth: L.body.width }} />
           </div>
+          </>)}
           {adjusting && (
             <div className="dragLayer" onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp}>
               <span>👆 손가락으로 사진을 움직여 보세요</span>
@@ -172,9 +251,12 @@ function Card({ t, i, total, card, brand, img, onChange, onBrand, file }) {
         </div>
       ) : (
         <div className="row">
+          {hasPhoto && (<>
           <button className="btn primary" onClick={() => inputRef.current.click()}>📷 {card.photo ? '다른 사진으로' : '내 사진 넣기'}</button>
           <button className="btn" onClick={() => setAdjusting(true)}>↔ 사진 위치</button>
-          {card.photo && (
+          </>)}
+          {!hasPhoto && <span className="noPhoto">사진 없이 글만 있는 카드예요. 글을 눌러 고칠 수 있어요.</span>}
+          {hasPhoto && card.photo && (
             <button className="btn" onClick={() => onChange({ photo: null, adj: { zoom: 1, ox: 0, oy: 0 } })}>↺ 기본 사진</button>
           )}
           {file && (
@@ -203,7 +285,7 @@ export default function Editor({ t }) {
   const fresh = () => ({
     brand: t.brand,
     caption: t.caption,
-    cards: t.slides.map((s) => ({ head: s.head, body: s.body, photo: null, adj: { zoom: 1, ox: 0, oy: 0 } })),
+    cards: t.slides.map((s) => ({ head: s.head, sub: s.sub || '', body: s.body || '', button: s.button || '', photo: null, adj: { zoom: 1, ox: 0, oy: 0 } })),
   });
   const [st, setSt] = useState(fresh);
   const [loaded, setLoaded] = useState(false);
@@ -236,7 +318,7 @@ export default function Editor({ t }) {
       }
       setLoaded(true);
     });
-    document.fonts.load('40px Suseong').then(() => setFontOk(true), () => setFontOk(true));
+    Promise.all(['Suseong', ...FONTS].map((f) => document.fonts.load(`40px ${f}`, '가나다'))).then(() => setFontOk(true), () => setFontOk(true));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -283,6 +365,22 @@ export default function Editor({ t }) {
 
   const mine = st.cards.filter((c) => c.photo).length;
 
+  // 어린이집 이름: 마지막 카드 글자 + 게시물 글의 해시태그를 함께 바꿈
+  const ns = t.nameSlot;
+  const curName = ns ? st.cards[ns.card][ns.key] : '';
+  const setName = (v) => setSt((p) => {
+    // 해시태그(#이름) 한 덩어리만 바꾼다 (본문 낱말은 건드리지 않음)
+    const tag = p.tag || ns.def.replace(/\s+/g, '');
+    const nv = v.replace(/[\s#]+/g, '');
+    let caption = p.caption, ntag = tag;
+    if (nv) {
+      const esc = tag.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      const re = new RegExp('#' + esc + '(?=\\s|$)', 'g');
+      if (re.test(caption)) { caption = caption.replace(re, '#' + nv); ntag = nv; }
+    }
+    return { ...p, caption, tag: ntag, cards: p.cards.map((c, j) => (j === ns.card ? { ...c, [ns.key]: v } : c)) };
+  });
+
   return (
     <main className="wrap">
       <header className="top">
@@ -325,6 +423,16 @@ export default function Editor({ t }) {
           <button className="btn" onClick={() => document.querySelector('.cardBox')?.scrollIntoView({ behavior: 'smooth' })}>↓ 카드 고치러 가기</button>
         </div>
       </section>
+
+      {ns && (
+        <section className="nameBox">
+          <label htmlFor="kname">🏫 우리 어린이집 이름</label>
+          <input id="kname" value={curName} placeholder={ns.def}
+            onFocus={(e) => { if (curName === ns.def) e.target.select(); }}
+            onChange={(e) => setName(e.target.value)} />
+          <div className="hint">여기에 적으면 마지막 카드와 게시물 글의 #해시태그가 함께 바뀌어요.</div>
+        </section>
+      )}
 
       {st.cards.map((c, i) => (
         <Card key={i} t={t} i={i} total={st.cards.length} card={c} brand={st.brand} img={imgs[i]}
