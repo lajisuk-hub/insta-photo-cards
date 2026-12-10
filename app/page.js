@@ -1,12 +1,24 @@
 import { TEMPLATES } from './templates';
+import { REELS } from './reels';
 
 export default function Home() {
   return (
     <main className="wrap">
       <header className="top">
-        <h1>내 사진으로 인스타 카드 만들기</h1>
-        <p className="lead">만들어 둔 카드를 골라, 카드마다 내 사진을 넣거나 그대로 두고 한 번에 저장하세요.</p>
+        <h1>내 사진으로 인스타 카드·릴스 만들기</h1>
+        <p className="lead">만들어 둔 틀을 골라, 내 사진(릴스는 영상도)을 넣거나 그대로 두고 저장하세요.</p>
       </header>
+      {Object.values(REELS).map((t) => (
+        <a key={t.id} href={`/r/${t.id}`} className="tpl reelTpl">
+          <img src={`/r/${t.id}/${t.scenes[0].photo}`} alt="" />
+          <div>
+            <i className="newTag">🎬 릴스 영상</i>
+            <b>{t.title}</b>
+            <span>{t.desc}</span>
+            <em>내 사진·영상 넣어 만들기 →</em>
+          </div>
+        </a>
+      ))}
       {Object.values(TEMPLATES).map((t) => (
         <a key={t.id} href={`/t/${t.id}`} className="tpl">
           <img src={`/t/${t.id}/${t.slides[0].photo}`} alt="" />

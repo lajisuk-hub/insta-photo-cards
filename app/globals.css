@@ -79,3 +79,30 @@ body { background: #f5f1ea; color: #2d2620; font-family: -apple-system, 'Apple S
 .inapp b { font-size: 16px; color: #a0522d; }
 .inapp .btn { align-self: flex-start; }
 .inapp em { font-style: normal; color: #b03030; font-size: 13px; }
+
+/* 릴스 */
+.reelTpl img { width: 72px; height: 128px; }
+.newTag { display: inline-block; font-style: normal; font-size: 12px; font-weight: 800; color: #fff; background: #d0603a; padding: 2px 8px; border-radius: 10px; margin-bottom: 4px; }
+.steps { background: #fff8ec; border: 2px dashed #e8c9a0; border-radius: 16px; padding: 12px 14px; margin-top: 16px; font-size: 14px; line-height: 1.7; }
+.steps ol { padding-left: 20px; margin-top: 4px; }
+.player { background: #fff; border-radius: 16px; padding: 12px; margin-top: 18px; box-shadow: 0 2px 10px rgba(0,0,0,.06); }
+.playerBox { position: relative; width: 72%; margin: 0 auto; }
+.playerBox canvas { width: 100%; aspect-ratio: 9 / 16; display: block; border-radius: 12px; background: #222; cursor: pointer; }
+.playBig { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 72px; height: 72px; border-radius: 50%; border: none; background: rgba(0,0,0,.5); color: #fff; font-size: 30px; cursor: pointer; }
+.playerBar { display: flex; align-items: center; gap: 8px; margin-top: 10px; }
+.playerBar input { flex: 1; }
+.time { font-size: 12px; color: #7a6650; white-space: nowrap; }
+.sceneBox { background: #fff; border-radius: 16px; padding: 12px; margin-top: 14px; box-shadow: 0 2px 10px rgba(0,0,0,.06); }
+.cardHead small { font-weight: 400; color: #9a8a7a; font-size: 12px; }
+.sceneRow { display: flex; gap: 12px; }
+.sceneThumb { position: relative; width: 38%; flex: none; }
+.sceneThumb canvas { width: 100%; aspect-ratio: 9 / 16; display: block; border-radius: 8px; background: #222; }
+.sceneDrag { position: absolute; inset: 0; touch-action: none; user-select: none; border: 3px dashed rgba(255,220,150,.95); border-radius: 8px; display: flex; align-items: flex-end; justify-content: center; padding-bottom: 10px; cursor: grab; }
+.sceneDrag span { background: rgba(0,0,0,.6); color: #fff; font-size: 12px; padding: 4px 10px; border-radius: 12px; }
+.sceneEdit { flex: 1; display: flex; flex-direction: column; gap: 10px; }
+.sceneEdit label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: #7a6650; font-weight: 700; }
+.sceneEdit input, .sceneEdit textarea { width: 100%; font-size: 15px; padding: 8px 10px; border: 1px solid #d8cbb8; border-radius: 10px; font-family: inherit; color: #2d2620; font-weight: 400; resize: vertical; }
+.result { background: #fff; border: 3px solid #7aa35a; border-radius: 16px; padding: 14px; margin-top: 18px; }
+.result video { width: 60%; display: block; margin: 10px auto 0; border-radius: 10px; background: #000; }
+.bar { height: 10px; background: #eee3d4; border-radius: 6px; overflow: hidden; margin-top: 8px; }
+.bar i { display: block; height: 100%; background: #a0522d; transition: width .2s; }
