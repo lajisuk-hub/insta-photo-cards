@@ -67,12 +67,23 @@ export function layoutText(ctx, small, big) {
     if (size <= R.big.min || (lines.length <= 3 && lines.every((l) => ctx.measureText(l).width <= R.maxW))) break;
     size -= 4;
   }
-  ctx.restore();
+  // 작은 글이 길면 한 줄에 들어가게 글씨를 줄인다
   const hasSmall = !!String(small || '').trim();
-  const smallH = hasSmall ? R.small.size * 1.3 : 0;
+  let smallSize = R.small.size;
+  if (hasSmall) {
+    setSpacing(ctx, R.small.spacing);
+    for (;;) {
+      ctx.font = `${smallSize}px ${R.small.font}`;
+      if (smallSize <= 30 || ctx.measureText(String(small).trim()).width <= R.maxW) break;
+      smallSize -= 2;
+    }
+    setSpacing(ctx, 0);
+  }
+  ctx.restore();
+  const smallH = hasSmall ? smallSize * 1.3 : 0;
   const bigH = lines.length * size * R.big.lh;
   const h = smallH + (hasSmall && lines.length ? R.gap : 0) + bigH;
-  return { size, lines, hasSmall, smallH, bigH, h, top: R.center - h / 2 };
+  return { size, lines, hasSmall, smallSize, smallH, bigH, h, top: R.center - h / 2 };
 }
 
 /**
@@ -137,7 +148,7 @@ export function drawFrame(ctx, { scenes, name, t, media, still }) {
   let y = lay.top;
   if (lay.hasSmall) {
     ctx.globalAlpha = aS;
-    ctx.font = `${R.small.size}px ${R.small.font}`;
+    ctx.font = `${lay.smallSize}px ${R.small.font}`;
     setSpacing(ctx, R.small.spacing);
     ctx.fillStyle = R.small.color;
     ctx.fillText(String(sc.small).trim(), RW / 2 + R.small.spacing / 2, y + lay.smallH / 2 + 8 * (1 - aS));
