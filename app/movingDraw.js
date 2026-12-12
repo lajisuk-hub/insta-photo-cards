@@ -1,14 +1,15 @@
 // 손글씨(펜) + 크레파스 장식이 꿈틀대는 그림 그리기. 모두 휴대폰 안에서 계산한다.
 export const PW = 1080, PH = 1350, STEPS = 5, STEP_MS = 167, SEC = 6;
-// 고를 수 있는 글씨체 (모두 웹사이트 탑재가 허용된 무료 글씨체). bold = 얇은 글씨체를 조금 도톰하게
+// up = 원래 작게 생긴 글씨체를 키우는 배수. 고를 수 있는 글씨체 (모두 웹사이트 탑재가 허용된 무료 글씨체). bold = 얇은 글씨체를 조금 도톰하게
 export const PENS = [
   { id: 'hyejeong', name: '또박또박 펜', bold: 0 },
-  { id: 'yeonsung', name: '붓펜 느낌', bold: 5 },
-  { id: 'jua', name: '동글동글', bold: 0 },
-  { id: 'kirang', name: '개구쟁이', bold: 0 },
   { id: 'strawberry', name: '통통 딸기', bold: 0 },
+  { id: 'nanumpen', name: '나눔 글씨', bold: 6, up: 1.5 },
+  { id: 'wagle', name: '와글와글', bold: 0, small: 'poor' }, // 그림 글자라 작으면 안 읽혀서 작은 글은 서툰 이야기로
+  { id: 'poor', name: '서툰 이야기', bold: 7 },
+  { id: 'single', name: '싱글데이', bold: 4 },
 ];
-export const loadPen = (id) => document.fonts.load(`80px pen-${id}`, '가나다');
+export const loadPen = (id) => Promise.all([id, PENS.find((p) => p.id === id)?.small].filter(Boolean).map((k) => document.fonts.load(`80px pen-${k}`, '가나다')));
 const CW = PW * 2, CH = PH * 2; // 배치는 2배 좌표로 하고 절반으로 그림
 
 function rng(seed) {
@@ -97,15 +98,16 @@ function glyphs(ctx, pen, text, seed, jit, track) {
   return out.length ? { out, l, r, t, b, w: r - l + 60, h: b - t + 60 } : null;
 }
 function compose(page, pal, pen) {
+  const penS = PENS.find((p) => p.id === pen.small) || pen;
   const txt = mk(PW, PH), deco = mk(PW, PH);
   const c = txt.getContext('2d', { willReadFrequently: true }), d = deco.getContext('2d', { willReadFrequently: true });
   c.scale(0.5, 0.5); d.scale(0.5, 0.5); c.textBaseline = 'alphabetic'; c.fillStyle = '#000';
   const lines = (s) => (s || '').split('\n');
-  const get = (s, marks, seed, jit, track, big) => lines(s).map((tx, i) => ({ k: marks?.[i] || '', big, g: glyphs(c, pen, tx, seed + i, jit, track) })).filter((q) => q.g);
+  const get = (s, marks, seed, jit, track, big) => lines(s).map((tx, i) => ({ k: marks?.[i] || '', big, pen: big ? pen : penS, g: glyphs(c, big ? pen : penS, tx, seed + i, jit, track) })).filter((q) => q.g);
   const A = get(page.pre, page.mp, 40, 0.5, 0, 0), B = get(page.big, page.m, 1, 0.55, -0.01, 1), D = get(page.sub, page.ms, 20, 0.5, 0, 0);
-  const sc = Math.min(1.15, ...B.map((q) => CW * 0.8 / q.g.w));
-  B.forEach((q) => { q.s = Math.min(sc * 1.35, 1.25, CW * (q.k === '*' ? 0.76 : 0.8) / q.g.w); });
-  [...A, ...D].forEach((q) => { q.s = Math.min(0.4, CW * 0.78 / q.g.w); });
+  const sc = Math.min(1.15 * (pen.up || 1), ...B.map((q) => CW * 0.8 / q.g.w));
+  B.forEach((q) => { q.s = Math.min(sc * 1.35, 1.25 * (q.pen.up || 1), CW * (q.k === '*' ? 0.76 : 0.8) / q.g.w); });
+  [...A, ...D].forEach((q) => { q.s = Math.min(0.4 * (q.pen.up || 1), CW * 0.78 / q.g.w); });
   const it = [...A, ...B, ...D];
   const R = rng(5);
   const after = (i) => {
@@ -137,11 +139,11 @@ function compose(page, pal, pen) {
   };
   const box = [];
   it.forEach((q, i) => {
-    const { g, s, k, big } = q, x = (CW - (g.r - g.l) * s) / 2 - g.l * s, base = y + (30 - g.t) * s;
+    const { g, s, k, big, pen: pn } = q, x = (CW - (g.r - g.l) * s) / 2 - g.l * s, base = y + (30 - g.t) * s;
     for (const o of g.out) {
       c.save(); c.translate(x + (o.x + o.w / 2) * s, base + (o.dy - 110) * s); c.rotate(o.rot); c.scale(s * o.s, s * o.s);
-      c.font = `300px pen-${pen.id}`; c.fillText(o.ch, -o.w / 2, 110);
-      if (pen.bold) { c.lineWidth = pen.bold; c.lineJoin = 'round'; c.strokeText(o.ch, -o.w / 2, 110); }
+      c.font = `300px pen-${pn.id}`; c.fillText(o.ch, -o.w / 2, 110);
+      if (pn.bold) { c.lineWidth = pn.bold * (big ? 1 : 1.5); c.lineJoin = 'round'; c.strokeText(o.ch, -o.w / 2, 110); }
       c.restore();
     }
     const l = x + g.l * s, r = x + g.r * s, u = base + g.t * s, b = base + g.b * s; box.push({ l, r, u, b, k, big });

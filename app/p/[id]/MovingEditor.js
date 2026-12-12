@@ -116,7 +116,7 @@ export default function MovingEditor({ t }) {
   useEffect(() => {
     (async () => {
       const v = await load(key);
-      if (v && Array.isArray(v.pages) && v.pages.length === t.pages.length) setSt({ ...fresh(), ...v });
+      if (v && Array.isArray(v.pages) && v.pages.length === t.pages.length) setSt({ ...fresh(), ...v, pen: PENS.some((p) => p.id === v.pen) ? v.pen : PENS[0].id }); // 없어진 글씨체를 골라 뒀으면 첫 글씨체로
       setLoaded(true); // 불러오기 전에는 절대 저장하지 않음
     })();
     setIos(/iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1));
@@ -265,7 +265,7 @@ export default function MovingEditor({ t }) {
           </div>
         </section>
       )}
-      <p className="credit">글씨체: 수성혜정체(대구 수성구) · 배달의민족 연성체·주아체·기랑해랑체(우아한형제들) · 고령딸기체(고령군)</p>
+      <p className="credit">글씨체: 수성혜정체(대구 수성구) · 고령딸기체(고령군) · 와글와글체(고양어린이박물관) · 나눔손글씨 펜·서툰이야기·싱글데이(SIL 오픈 폰트 라이선스)</p>
 
       <div className="spacer" />
       <footer className="saveBar">
