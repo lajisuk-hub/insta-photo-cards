@@ -86,6 +86,84 @@ export function layoutText(ctx, small, big) {
   return { size, lines, hasSmall, smallSize, smallH, bigH, h, top: R.center - h / 2 };
 }
 
+// ── 글이 한 줄씩 올라오는 방식 (장면에 rise: true) ─────────────────
+// small(위 작은 글) → big(제목) → body(본문, 여러 줄) → foot(맨 아래 작은 글: 연구 출처 등)
+export const RISE = {
+  center: 860, maxW: 900, maxH: 1180,
+  small: { size: 42, lh: 1.5, color: '#ffe2a8' },
+  big: { size: 88, min: 60, lh: 1.36, color: '#fff' },
+  body: { size: 54, lh: 1.62, color: '#fff' },
+  foot: { size: 31, lh: 1.5, color: 'rgba(255,255,255,.82)' },
+  gapSmall: 22, gapBody: 54, gapFoot: 48,
+  first: 0.3, step: 0.8, move: 0.75, dy: 110, hold: 2.6, // 한 줄이 올라오는 간격·시간·거리, 다 올라온 뒤 읽는 시간
+};
+export function layoutRise(ctx, sc) {
+  const F = (px) => `${px}px GowunB`;
+  const has = (x) => !!String(x || '').trim();
+  const make = (k) => {
+    const rows = [];
+    let h = 0;
+    const add = (text, kind, size, lh, color, gap) => {
+      if (!has(text)) return;
+      if (h) h += gap;
+      ctx.font = F(size);
+      for (const l of wrap(ctx, String(text).trim(), RISE.maxW)) {
+        if (l.trim()) rows.push({ text: l, kind, size, color, y: h + (size * lh) / 2 });
+        h += size * lh;
+      }
+    };
+    let bs = RISE.big.size * k;
+    ctx.font = F(bs);
+    while (bs > RISE.big.min * k && String(sc.big || '').split('\n').some((l) => ctx.measureText(l).width > RISE.maxW)) { bs -= 3; ctx.font = F(bs); }
+    add(sc.small, 'small', RISE.small.size * k, RISE.small.lh, RISE.small.color, 0);
+    add(sc.big, 'big', bs, RISE.big.lh, RISE.big.color, RISE.gapSmall * k);
+    add(sc.body, 'body', RISE.body.size * k, RISE.body.lh, RISE.body.color, RISE.gapBody * k);
+    add(sc.foot, 'foot', RISE.foot.size * k, RISE.foot.lh, RISE.foot.color, RISE.gapFoot * k);
+    return { rows, h };
+  };
+  ctx.save();
+  let k = 1, r = make(k);
+  while (r.h > RISE.maxH && k > 0.5) { k -= 0.04; r = make(k); } // 글이 길면 전체를 조금씩 줄인다
+  ctx.restore();
+  return { ...r, top: RISE.center - r.h / 2 };
+}
+// 글 속의 「00어린이집」은 적어 넣은 원 이름으로 바꿔 보여 준다
+const NAME_TOKEN = '00어린이집';
+const withName = (text, name) => (String(name || '').trim() ? String(text || '').split(NAME_TOKEN).join(String(name).trim()) : text);
+function drawRise(ctx, sc0, u, still, name) {
+  const sc = { ...sc0, small: withName(sc0.small, name), big: withName(sc0.big, name), body: withName(sc0.body, name), foot: withName(sc0.foot, name) };
+  const lay = layoutRise(ctx, sc);
+  const n = lay.rows.length;
+  if (!n) return;
+  const step = n > 1 ? Math.min(RISE.step, Math.max(0.15, (sc.dur - RISE.hold - RISE.first - RISE.move) / (n - 1))) : 0;
+  const out = still ? 0 : ease((u - (sc.dur - 0.5)) / 0.45); // 장면 끝: 글 전체가 위로 올라가며 사라짐
+  // 어두운 막은 장면이 바뀌어도 그대로 둔다(밝기가 튀면 영상이 거칠어짐)
+  ctx.save();
+  const g = ctx.createLinearGradient(0, 0, 0, RH);
+  g.addColorStop(0, 'rgba(22,16,11,.28)');
+  g.addColorStop(0.22, 'rgba(22,16,11,.64)');
+  g.addColorStop(0.7, 'rgba(22,16,11,.64)');
+  g.addColorStop(1, 'rgba(22,16,11,.30)');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, RW, RH);
+  ctx.restore();
+  ctx.save();
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.shadowColor = 'rgba(0,0,0,.5)';
+  ctx.shadowBlur = 12;
+  ctx.shadowOffsetY = 2;
+  lay.rows.forEach((r, i) => {
+    const a = still ? 1 : ease((u - RISE.first - step * i) / RISE.move);
+    if (a <= 0) return;
+    ctx.globalAlpha = a * (1 - out);
+    ctx.font = `${r.size}px GowunB`;
+    ctx.fillStyle = r.color;
+    ctx.fillText(r.text, RW / 2, lay.top + r.y + RISE.dy * (1 - a) - 70 * out);
+  });
+  ctx.restore();
+}
+
 /**
  * t 초의 화면을 그린다.
  * media(i, localT) → { src, w, h, adj, photo } 또는 null (장면 i 의 그림)
@@ -118,7 +196,8 @@ export function drawFrame(ctx, { scenes, name, t, media, still }) {
   }
 
   // 글 (작은 글 먼저, 큰 글이 뒤따라 나타나고 장면 끝에 사라짐)
-  const lay = layoutText(ctx, sc.small, sc.big);
+  if (sc.rise) drawRise(ctx, sc, u, still, name);
+  const lay = sc.rise ? layoutText(ctx, '', '') : layoutText(ctx, sc.small, sc.big);
   const out = still ? 1 : 1 - ease((u - (sc.dur - 0.5)) / 0.4);
   const aS = still ? 1 : ease((u - 0.25) / 0.6) * out;
   const aB = still ? 1 : ease((u - (lay.hasSmall ? 0.75 : 0.3)) / 0.6) * out;

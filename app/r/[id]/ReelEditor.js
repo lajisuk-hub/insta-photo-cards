@@ -96,9 +96,20 @@ function Scene({ i, sc, total, name, media, onText, onPick, onReset, onAdj, onSt
           <label>작은 글 (위)
             <input value={sc.small} placeholder="비워도 돼요" onChange={(e) => onText({ small: e.target.value })} />
           </label>
-          <label>큰 글 (가운데)
+          <label>{sc.rise ? '제목' : '큰 글 (가운데)'}
             <textarea rows={2} value={sc.big} onChange={(e) => onText({ big: e.target.value })} />
           </label>
+          {sc.body != null && (
+            <label>본문 (한 줄씩 올라와요)
+              <textarea rows={5} value={sc.body} onChange={(e) => onText({ body: e.target.value })} />
+              {sc.body.includes('00어린이집') && <small>「00어린이집」은 맨 위에 적은 우리 원 이름으로 저절로 바뀌어요.</small>}
+            </label>
+          )}
+          {sc.foot != null && (
+            <label>맨 아래 작은 글
+              <textarea rows={2} value={sc.foot} onChange={(e) => onText({ foot: e.target.value })} />
+            </label>
+          )}
         </div>
       </div>
 
@@ -142,7 +153,7 @@ export default function ReelEditor({ t }) {
     name: t.nameDef,
     caption: t.caption,
     tag: t.nameDef,
-    scenes: t.scenes.map((s) => ({ dur: s.dur, small: s.small, big: s.big })),
+    scenes: t.scenes.map(({ photo, ...s }) => ({ ...s })),
     picks: t.scenes.map(() => ({ kind: 'default', photo: null, adj: { zoom: 1, ox: 0, oy: 0 }, start: 0 })),
   });
   const [st, setSt] = useState(fresh);
