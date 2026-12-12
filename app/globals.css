@@ -106,3 +106,31 @@ body { background: #f5f1ea; color: #2d2620; font-family: -apple-system, 'Apple S
 .result video { width: 60%; display: block; margin: 10px auto 0; border-radius: 10px; background: #000; }
 .bar { height: 10px; background: #eee3d4; border-radius: 6px; overflow: hidden; margin-top: 8px; }
 .bar i { display: block; height: 100%; background: #a0522d; transition: width .2s; }
+
+/* 글씨가 움직이는 게시물 */
+@font-face { font-family: 'pen-hyejeong'; src: url('/fonts/hyejeong.woff2') format('woff2'); font-display: block; }
+@font-face { font-family: 'pen-yeonsung'; src: url('/fonts/yeonsung.woff2') format('woff2'); font-display: block; }
+@font-face { font-family: 'pen-jua'; src: url('/fonts/jua.woff2') format('woff2'); font-display: block; }
+@font-face { font-family: 'pen-kirang'; src: url('/fonts/kirang.woff2') format('woff2'); font-display: block; }
+@font-face { font-family: 'pen-strawberry'; src: url('/fonts/strawberry.woff2') format('woff2'); font-display: block; }
+.postTpl img { width: 96px; height: 120px; }
+.newTag.post { background: #2f4aa8; }
+.monthRow { display: flex; align-items: center; gap: 10px; margin-top: 14px; }
+.nameBox .monthRow label { margin: 0; }
+.monthRow select { font-size: 17px; padding: 10px 12px; border: 1px solid #d8cbb8; border-radius: 10px; background: #fff; font-family: inherit; color: #2d2620; }
+.pens { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+.pens button { background: #fff; border: 2px solid #e5dccd; border-radius: 12px; height: 56px; padding: 6px; cursor: pointer; }
+.pens button.on { border-color: #2f4aa8; background: #eef1fb; }
+.pens img { max-width: 100%; height: 32px; object-fit: contain; display: block; margin: 0 auto; }
+.mvCard { position: relative; }
+.mvCard canvas { width: 100%; aspect-ratio: 4 / 5; display: block; border-radius: 8px; background: #eee6da; }
+.mvCard .sceneDrag span { font-size: 14px; }
+.mvEdit { margin-top: 10px; }
+.mvEdit summary { cursor: pointer; font-size: 14px; font-weight: 700; color: #7a6650; padding: 4px 0; }
+.mvEdit .sceneEdit { margin-top: 8px; }
+.mvDone { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 10px; }
+.mvDone div { text-align: center; }
+.mvDone video { width: 100%; aspect-ratio: 4 / 5; margin: 0 0 6px; border-radius: 8px; display: block; background: #eee6da; }
+.mvDone .btn { width: 100%; padding: 8px 2px; font-size: 13px; }
+.credit { font-size: 11px; color: #a09080; margin-top: 18px; line-height: 1.6; }
+.making > section { pointer-events: none; opacity: .6; }

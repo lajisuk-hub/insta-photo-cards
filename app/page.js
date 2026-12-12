@@ -1,5 +1,6 @@
 import { TEMPLATES } from './templates';
 import { REELS } from './reels';
+import { MOVING } from './moving';
 
 export default function Home() {
   return (
@@ -8,6 +9,17 @@ export default function Home() {
         <h1>내 사진으로 인스타 카드·릴스 만들기</h1>
         <p className="lead">만들어 둔 틀을 골라, 내 사진(릴스는 영상도)을 넣거나 그대로 두고 저장하세요.</p>
       </header>
+      {Object.values(MOVING).map((t) => (
+        <a key={t.id} href={`/p/${t.id}`} className="tpl postTpl">
+          <img src={`/p/${t.id}/cover.jpg`} alt="" />
+          <div>
+            <i className="newTag post">✏️ 움직이는 손글씨 게시물</i>
+            <b>{t.title}</b>
+            <span>{t.desc}</span>
+            <em>영상 {t.pages.length}개 · 만들러 가기 →</em>
+          </div>
+        </a>
+      ))}
       {Object.values(REELS).map((t) => (
         <a key={t.id} href={`/r/${t.id}`} className="tpl reelTpl">
           <img src={`/r/${t.id}/${t.scenes[0].photo}`} alt="" />
