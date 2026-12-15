@@ -195,6 +195,9 @@ export default function SnapEditor({ t }) {
   const [out, setOut] = useState(null);
   const [busy, setBusy] = useState(true);
   const [copied, setCopied] = useState(false);
+  const [got, setGot] = useState(false);
+  const [ios, setIos] = useState(false);
+  useEffect(() => setIos(/iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)), []);
 
   useEffect(() => {
     // 불러오기 전에는 절대 저장하지 않는다
@@ -258,6 +261,14 @@ export default function SnapEditor({ t }) {
       if (e && e.name !== 'AbortError') alert('공유 창을 열 수 없어요. 옆의 「한 번에 받기」를 눌러 주세요.');
     }
   };
+  // 사진 9장을 압축 없이 이미지로 잇달아 내려받는다 (갤럭시는 갤러리 앱에 바로 보임)
+  const downAll = async () => {
+    for (const f of out.files) {
+      const a = document.createElement('a'); a.href = f.url; a.download = f.name; document.body.appendChild(a); a.click(); a.remove();
+      await new Promise((r) => setTimeout(r, 900));
+    }
+    setGot(true); setTimeout(() => setGot(false), 4000);
+  };
   const caption = withName(st.caption, st.name);
   const n = t.pages.length, mine = st.cards.reduce((s, c) => s + c.photos.filter((p) => p.photo).length, 0);
 
@@ -298,15 +309,14 @@ export default function SnapEditor({ t }) {
 
       <div className="spacer" />
       <footer className="saveBar">
-        <div className="saveInfo">{busy ? '저장할 그림 만드는 중…' : `카드 ${n}장 저장 (내 사진 ${mine}장)`}</div>
+        <div className="saveInfo">{busy ? '저장할 그림 만드는 중…' : got ? `✔ 이미지 ${n}장을 내려받았어요` : `이미지 ${n}장 한꺼번에 저장 (내 사진 ${mine}장)`}</div>
         <div className="row">
-          {canShare && <button className="btn primary big" disabled={busy} onClick={share}>📲 사진첩에 모두 저장</button>}
-          {out && !busy ? (
-            <a className={'btn big ' + (canShare ? '' : 'primary')} href={out.zipUrl} download={`${t.id}_카드${n}장.zip`}>📦 한 번에 받기</a>
-          ) : <button className="btn big" disabled>📦 한 번에 받기</button>}
+          {ios && canShare && <button className="btn primary big" disabled={busy} onClick={share}>📲 사진첩에 모두 저장</button>}
+          {(!ios || !canShare) && <button className="btn primary big" disabled={busy || !out} onClick={downAll}>⬇ 이미지 {n}장 모두 저장</button>}
         </div>
-        {canShare && <div className="hint">휴대폰: 「사진첩에 모두 저장」 → 「이미지 {n}개 저장」을 누르세요.</div>}
+        <div className="hint">{ios && canShare ? `「사진첩에 모두 저장」 → 「이미지 ${n}개 저장」을 누르세요.` : '「여러 파일을 다운로드할까요?」라고 물으면 「허용」을 누르세요.'}</div>
         <button className="reset" onClick={() => { if (confirm('사진과 고친 글을 모두 처음으로 되돌릴까요?')) setSt(fresh()); }}>처음으로 되돌리기</button>
+        {out && !busy && <a className="reset zipLink" href={out.zipUrl} download={`${t.id}_카드${n}장.zip`}>컴퓨터용 압축 파일로 받기</a>}
       </footer>
     </main>
   );
