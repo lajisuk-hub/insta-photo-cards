@@ -139,3 +139,19 @@ body { background: #f5f1ea; color: #2d2620; font-family: -apple-system, 'Apple S
 .mvDone .btn { width: 100%; padding: 8px 2px; font-size: 13px; }
 .credit { font-size: 11px; color: #a09080; margin-top: 18px; line-height: 1.6; }
 .making > section { pointer-events: none; opacity: .6; }
+
+/* 사진기·폴라로이드 게시물 */
+.snapCv { width: 100%; height: 100%; display: block; }
+.snapStage .editable { text-align: center; }
+.snapStage .editable[contenteditable="true"]:hover { box-shadow: 0 0 0 4px rgba(180,80,44,.35); }
+.snapStage .editable[contenteditable="true"]:focus { box-shadow: 0 0 0 5px rgba(230,160,60,.95); background: rgba(255,255,255,.35); }
+.snapText { position: absolute; z-index: 2; pointer-events: none; }
+.snapText .editable { pointer-events: auto; }
+.capBox { position: absolute; z-index: 2; pointer-events: none; }
+.slotHit { position: absolute; border: none; background: transparent; cursor: pointer; display: flex; align-items: flex-end; justify-content: flex-end; padding: 12px; }
+.slotHit span { background: rgba(30,22,16,.62); color: #fff; font: 600 30px -apple-system, 'Malgun Gothic', sans-serif; padding: 10px 18px; border-radius: 30px; white-space: nowrap; }
+.slotHit[style*="50%"] { justify-content: center; padding-bottom: 46px; }
+.adjFrame { position: absolute; box-shadow: 0 0 0 8px rgba(255,200,90,.95); pointer-events: none; }
+.slotRow { align-items: center; }
+.slotRow > b { font-size: 14px; color: #a0522d; min-width: 28px; }
+.newTag.snap { background: #7a5a3a; }
