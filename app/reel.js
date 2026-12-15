@@ -1,4 +1,6 @@
 // 릴스 한 장면(한 순간)을 그리는 함수. 화면 미리보기와 영상 만들기가 똑같이 쓴다.
+import { drawCalendar } from './calReel';
+
 export const RW = 1080;
 export const RH = 1920;
 export const FPS = 30;
@@ -169,6 +171,7 @@ function drawRise(ctx, sc0, u, still, name) {
  * media(i, localT) → { src, w, h, adj, photo } 또는 null (장면 i 의 그림)
  */
 export function drawFrame(ctx, { scenes, name, t, media, still }) {
+  if (scenes[0]?.cal) { drawCalendar(ctx, { scenes, name, t, media, still }); return; }
   const starts = sceneStarts(scenes);
   const total = totalDur(scenes);
   let i = scenes.length - 1;

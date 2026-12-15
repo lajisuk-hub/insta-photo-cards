@@ -1,6 +1,51 @@
 // 릴스(세로 영상) 틀 목록. 새 틀은 여기에 하나 더 넣고 public/r/<id>/ 에 기본 사진을 둔다.
 // 장면마다: dur(초), small(위 작은 글), big(가운데 큰 글, 줄바꿈은 \n), photo(기본 사진)
 export const REELS = {
+  // cal: true → 벽걸이 달력이 한 장씩 넘어간다 (calReel.js). m = 달, stamp = 「참 대견해요」 도장
+  'one-year': {
+    id: 'one-year',
+    ver: 1,
+    title: '아이들에게 1년이란?',
+    desc: '벽걸이 달력이 3월부터 2월까지 한 장씩 넘어가요. 수료와 졸업을 앞둔 아이들에게 보내는 격려, 장면 10개 45초',
+    cover: 'cover.jpg',
+    nameDef: '00어린이집',
+    caption: [
+      "아이들에게 1년이란? 📅",
+      "",
+      "아이들에게는 매일이 도전이고",
+      "매일이 새로운 경험이라, 늘 긴장의 연속입니다.",
+      "",
+      "집에서 더 놀고 싶은데도 씩씩하게 등원하느라,",
+      "낯선 교실과 선생님에게 조금씩 적응하느라,",
+      "친구들과 마음을 맞춰 놀이를 만드느라,",
+      "낯선 음식도 용기 내어 한 입 먹어 보느라.",
+      "",
+      "하루하루가 대견한 일들로 가득했습니다.",
+      "",
+      "수료와 졸업은",
+      "한 해를 잘 지낸 아이에게 보내는 큰 격려입니다.",
+      "",
+      "오늘, 꼭 안아 주며 말해 주세요.",
+      "\"1년 매일매일 훌륭했어!\" 💛",
+      "",
+      "우리 아이의 1년, 가장 대견했던 순간은 언제인가요?",
+      "댓글로 들려주세요 💬",
+      "",
+      "#00어린이집 #어린이집 #어린이집일상 #수료 #졸업 #아이들의1년 #영유아성장",
+    ].join('\n'),
+    scenes: [
+      { cal: true, at: "top", dur: 4.4, small: "수료와 졸업을 앞둔 우리 아이", big: "아이들에게\n1년이란?", photo: "01-cover.jpg", title: true },
+      { cal: true, m: 3, dur: 4.8, small: "", big: "매일이 도전, 매일이 새로운 경험\n그래서 늘 긴장의 연속입니다", photo: "02-challenge.jpg", fy: 0.5 },
+      { cal: true, m: 4, dur: 4.0, small: "", big: "집에서 더 놀고 싶은데도\n씩씩하게 등원하느라", photo: "03-arrive.jpg", stamp: true },
+      { cal: true, m: 5, dur: 4.0, small: "", big: "낯선 교실과 선생님에게\n조금씩 적응하느라", photo: "04-adapt.jpg", fy: 0.5, stamp: true },
+      { cal: true, m: 7, dur: 4.0, small: "", big: "친구들과 마음을 맞춰\n놀이를 만드느라", photo: "05-friends.jpg", fy: 0.74, stamp: true },
+      { cal: true, m: 10, dur: 4.0, small: "", big: "낯선 음식도 용기 내어\n한 입 먹어 보느라", photo: "06-eat.jpg", stamp: true },
+      { cal: true, m: 12, dur: 4.4, small: "", big: "하루하루가\n대견한 일들로 가득했습니다", photo: "07-proud.jpg", fy: 0.8 },
+      { cal: true, m: 2, dur: 5.0, small: "", big: "수료와 졸업은\n한 해를 잘 지낸 아이에게\n보내는 큰 격려입니다", photo: "08-ceremony.jpg" },
+      { cal: true, dur: 5.0, small: "그런 1년을 잘 보냈기에", big: "아이들에게는\n격려받을 시간이\n필요합니다", photo: "09-hug.jpg" },
+      { cal: true, at: "top", dur: 5.4, small: "오늘, 꼭 안아 주며 말해 주세요", big: "“1년 매일매일\n훌륭했어!”", photo: "10-hand.jpg" },
+    ],
+  },
   // rise: true → 글이 한 줄씩 아래에서 올라온다. body = 본문(줄바꿈 \n), foot = 맨 아래 작은 글
   'why-daycare': {
     id: 'why-daycare',

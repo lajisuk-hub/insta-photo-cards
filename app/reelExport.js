@@ -99,7 +99,7 @@ export async function exportReel({ scenes, name, medias, onProgress }) {
           const m = medias[k];
           if (!m) return null;
           if (m.kind === 'video') return current[k] ? { ...current[k], adj: m.adj, photo: false } : null;
-          return m.img ? { src: m.img, w: m.img.naturalWidth, h: m.img.naturalHeight, adj: m.adj, photo: true } : null;
+          return m.img ? { src: m.img, w: m.img.naturalWidth, h: m.img.naturalHeight, adj: m.adj, photo: true, kind: m.def ? 'default' : 'photo' } : null;
         },
       });
       await source.add(t, 1 / FPS);
@@ -139,7 +139,7 @@ export async function exportReelRealtime({ scenes, name, medias, onProgress }) {
     const m = medias[k];
     if (!m) return null;
     if (m.kind === 'video') return vids[k] ? { src: vids[k], w: vids[k].videoWidth, h: vids[k].videoHeight, adj: m.adj } : null;
-    return m.img ? { src: m.img, w: m.img.naturalWidth, h: m.img.naturalHeight, adj: m.adj, photo: true } : null;
+    return m.img ? { src: m.img, w: m.img.naturalWidth, h: m.img.naturalHeight, adj: m.adj, photo: true, kind: m.def ? 'default' : 'photo' } : null;
   };
   drawFrame(ctx, { scenes, name, t: 0, media });
   rec.start(500);

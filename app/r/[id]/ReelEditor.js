@@ -79,7 +79,7 @@ function Scene({ i, sc, total, name, media, onText, onPick, onReset, onAdj, onSt
   return (
     <section className="sceneBox">
       <div className="cardHead">
-        <b>장면 {i + 1} <small>({sc.dur}초)</small></b>
+        <b>장면 {i + 1}{sc.m ? ` · ${sc.m}월` : ''} <small>({sc.dur}초)</small></b>
         <span className={kind === 'default' ? 'tag' : 'tag mine'}>{kind === 'video' ? '내 영상' : kind === 'photo' ? '내 사진' : '기본 사진'}</span>
       </div>
       <div className="sceneRow">
@@ -93,11 +93,13 @@ function Scene({ i, sc, total, name, media, onText, onPick, onReset, onAdj, onSt
           )}
         </div>
         <div className="sceneEdit">
-          <label>작은 글 (위)
-            <input value={sc.small} placeholder="비워도 돼요" onChange={(e) => onText({ small: e.target.value })} />
-          </label>
-          <label>{sc.rise ? '제목' : '큰 글 (가운데)'}
-            <textarea rows={2} value={sc.big} onChange={(e) => onText({ big: e.target.value })} />
+          {!(sc.cal && sc.m) && (
+            <label>작은 글 (위)
+              <input value={sc.small} placeholder="비워도 돼요" onChange={(e) => onText({ small: e.target.value })} />
+            </label>
+          )}
+          <label>{sc.rise ? '제목' : sc.cal ? (sc.m ? `${sc.m}월 장에 쓸 글` : '큰 글') : '큰 글 (가운데)'}
+            <textarea rows={sc.cal ? 3 : 2} value={sc.big} onChange={(e) => onText({ big: e.target.value })} />
           </label>
           {sc.body != null && (
             <label>본문 (한 줄씩 올라와요)
@@ -188,7 +190,7 @@ export default function ReelEditor({ t }) {
       }
       setLoaded(true);
     })();
-    document.fonts.load('80px GowunB', '가나다').then(() => setFontOk(true), () => setFontOk(true));
+    Promise.all(['GowunB', ...(t.scenes[0].cal ? ['pen-nanumpen'] : [])].map((f) => document.fonts.load(`80px ${f}`, '가나다'))).then(() => setFontOk(true), () => setFontOk(true));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -319,7 +321,7 @@ export default function ReelEditor({ t }) {
       const medias = s.picks.map((p, i) => {
         const m = viewRef.current[i];
         if (p.kind === 'video') return { kind: 'video', blob: vblobs[i], start: p.start || 0, dur: m?.src?.duration, adj: p.adj };
-        return { kind: 'photo', img: m?.src, adj: p.adj };
+        return { kind: 'photo', def: p.kind === 'default', img: m?.src, adj: p.adj };
       });
       const fast = await mod.supportsFastExport();
       const fn = fast ? mod.exportReel : mod.exportReelRealtime;

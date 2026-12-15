@@ -34,7 +34,7 @@ export default function Home() {
       ))}
       {Object.values(REELS).map((t) => (
         <a key={t.id} href={`/r/${t.id}`} className="tpl reelTpl">
-          <img src={`/r/${t.id}/${t.scenes[0].photo}`} alt="" />
+          <img src={`/r/${t.id}/${t.cover || t.scenes[0].photo}`} alt="" />
           <div>
             <i className="newTag">🎬 릴스 영상</i>
             <b>{t.title}</b>
