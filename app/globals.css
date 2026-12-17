@@ -159,3 +159,7 @@ body { background: #f5f1ea; color: #2d2620; font-family: -apple-system, 'Apple S
 
 /* 고효율(HEIC) 사진을 바꾸는 동안 잠깐 뜨는 안내 */
 .photoWait { position: fixed; left: 16px; right: 16px; top: 40%; z-index: 100; max-width: 360px; margin: 0 auto; background: #3a2c20; color: #fff; border-radius: 16px; padding: 20px; text-align: center; font-size: 16px; font-weight: 600; }
+/* 완성 영상 + 이름 넣기 (/v) */
+.stampBox video { width: 100%; aspect-ratio: 9 / 16; display: block; border-radius: 12px; background: #000; }
+.stampBox canvas.stampOverlay { position: absolute; inset: 0; background: transparent; pointer-events: none; cursor: default; }
+.tpl .newTag.stamp { background: #2b2b44; color: #ffe27a; }
