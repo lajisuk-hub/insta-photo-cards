@@ -12,6 +12,8 @@ export default function StampEditor({ t }) {
   const [copied, setCopied] = useState(false);
   const [fontOk, setFontOk] = useState(false);
   const ovRef = useRef(null);
+  const vRef = useRef(null);
+  const [playing, setPlaying] = useState(false);
 
   // 지난번에 적은 이름·글 불러오기
   useEffect(() => {
@@ -112,10 +114,13 @@ export default function StampEditor({ t }) {
 
       <section className="player">
         <div className="playerBox stampBox">
-          <video src={`${t.video}#t=1.5`} poster={t.cover} controls playsInline preload="metadata" />
+          <video ref={vRef} src={t.video} poster={t.cover} playsInline preload="metadata"
+            onClick={() => (playing ? vRef.current.pause() : vRef.current.play())}
+            onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)} onEnded={() => setPlaying(false)} />
           <canvas ref={ovRef} width={540} height={960} className="stampOverlay" />
+          {!playing && <button className="playBig" onClick={() => vRef.current.play()} aria-label="재생">▶</button>}
         </div>
-        <div className="hint">▶ 눌러 미리 보세요. 영상 아래쪽 이름이 바뀌는지 확인하세요.</div>
+        <div className="hint">▶ 눌러 미리 보세요(소리 나요). 영상 아래쪽에 우리 원 이름이 들어가요.</div>
       </section>
 
       <section className="caption">
