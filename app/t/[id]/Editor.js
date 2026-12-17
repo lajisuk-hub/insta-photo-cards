@@ -3,6 +3,7 @@ import { useEffect, useRef, useState, useCallback } from 'react';
 import JSZip from 'jszip';
 import { W, H, L, headSize, photoBox, drawCard, photoTone } from '../../card';
 import { load, save } from '../../store';
+import { fileToDataUrl } from '../../photoFile';
 import { LAYOUTS, FONTS, drawLayout, photoFrame } from '../../layouts';
 
 const SHADOW = '0 2px 12px rgba(0,0,0,.35)';
@@ -43,21 +44,6 @@ function loadImg(src) {
   });
 }
 
-// 휴대폰 사진은 크니까 긴 쪽 2000px로 줄여 둔다
-async function fileToDataUrl(file) {
-  const url = URL.createObjectURL(file);
-  try {
-    const im = await loadImg(url);
-    const s = Math.min(1, 2000 / Math.max(im.naturalWidth, im.naturalHeight));
-    const c = document.createElement('canvas');
-    c.width = Math.round(im.naturalWidth * s);
-    c.height = Math.round(im.naturalHeight * s);
-    c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
-    return c.toDataURL('image/jpeg', 0.9);
-  } finally {
-    URL.revokeObjectURL(url);
-  }
-}
 
 // 카드 묶음(7장 JPEG + zip)을 휴대폰 안에서 만든다
 async function buildSet(t, st, imgs) {
@@ -273,7 +259,7 @@ function Card({ t, i, total, card, brand, img, onChange, onBrand, file }) {
             const photo = await fileToDataUrl(f);
             onChange({ photo, adj: { zoom: 1, ox: 0, oy: 0 } });
           } catch {
-            alert('이 사진은 열 수 없어요. 다른 사진을 골라 주세요.');
+            alert('고르신 사진이 열리지 않아 지금 사진을 그대로 두었어요. 이대로 저장하셔도 되고, 다른 사진을 고르셔도 돼요.');
           }
         }} />
     </section>

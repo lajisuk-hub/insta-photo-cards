@@ -156,3 +156,6 @@ body { background: #f5f1ea; color: #2d2620; font-family: -apple-system, 'Apple S
 .slotRow > b { font-size: 14px; color: #a0522d; min-width: 28px; }
 .newTag.snap { background: #7a5a3a; }
 .saveBar .reset { display: inline-block; margin-right: 16px; }
+
+/* 고효율(HEIC) 사진을 바꾸는 동안 잠깐 뜨는 안내 */
+.photoWait { position: fixed; left: 16px; right: 16px; top: 40%; z-index: 100; max-width: 360px; margin: 0 auto; background: #3a2c20; color: #fff; border-radius: 16px; padding: 20px; text-align: center; font-size: 16px; font-weight: 600; }

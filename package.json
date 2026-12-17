@@ -8,6 +8,7 @@
     "start": "next start"
   },
   "dependencies": {
+    "heic-to": "^1.6.7",
     "jszip": "^3.10.1",
     "mediabunny": "^1.66.6",
     "next": "^14.2.5",

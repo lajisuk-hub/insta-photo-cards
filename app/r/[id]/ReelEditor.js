@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState, useCallback } from 'react';
 import { RW, RH, drawFrame, totalDur, sceneStarts } from '../../reel';
 import { load, save } from '../../store';
+import { fileToDataUrl } from '../../photoFile';
 
 function loadImg(src) {
   return new Promise((res, rej) => {
@@ -10,21 +11,6 @@ function loadImg(src) {
     im.onerror = rej;
     im.src = src;
   });
-}
-// 휴대폰 사진은 크니까 긴 쪽 2000px로 줄여 둔다
-async function fileToDataUrl(file) {
-  const url = URL.createObjectURL(file);
-  try {
-    const im = await loadImg(url);
-    const s = Math.min(1, 2000 / Math.max(im.naturalWidth, im.naturalHeight));
-    const c = document.createElement('canvas');
-    c.width = Math.round(im.naturalWidth * s);
-    c.height = Math.round(im.naturalHeight * s);
-    c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
-    return c.toDataURL('image/jpeg', 0.9);
-  } finally {
-    URL.revokeObjectURL(url);
-  }
 }
 function makeVideoEl(blob) {
   return new Promise((res, rej) => {
@@ -287,7 +273,7 @@ export default function ReelEditor({ t }) {
       try {
         const photo = await fileToDataUrl(f);
         setPick(i, { kind: 'photo', photo, adj: { zoom: 1, ox: 0, oy: 0 }, start: 0 });
-      } catch { alert('이 사진은 열 수 없어요. 다른 사진을 골라 주세요.'); }
+      } catch { alert('고르신 사진이 열리지 않아 지금 사진을 그대로 두었어요. 이대로 저장하셔도 되고, 다른 사진을 고르셔도 돼요.'); }
     }
   };
 

@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import JSZip from 'jszip';
 import { W, H, photoBox } from '../../card';
 import { load, save } from '../../store';
+import { fileToDataUrl } from '../../photoFile';
 import { TEXT_KEYS, withName } from '../../snap';
 import { drawSnap, groups, capSize, CAP_FONT, SNAP_FONTS, PROPS } from '../../snapDraw';
 
@@ -28,18 +29,6 @@ function EditableText({ value, name, onChange, style, off }) {
 const loadImg = (src) => new Promise((res, rej) => {
   const im = new Image(); im.onload = () => res(im); im.onerror = rej; im.src = src;
 });
-// 휴대폰 사진은 크니까 긴 쪽 2000px로 줄여 둔다
-async function fileToDataUrl(file) {
-  const url = URL.createObjectURL(file);
-  try {
-    const im = await loadImg(url);
-    const s = Math.min(1, 2000 / Math.max(im.naturalWidth, im.naturalHeight));
-    const c = document.createElement('canvas');
-    c.width = Math.round(im.naturalWidth * s); c.height = Math.round(im.naturalHeight * s);
-    c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
-    return c.toDataURL('image/jpeg', 0.9);
-  } finally { URL.revokeObjectURL(url); }
-}
 
 // 자리에 들어갈 사진: 내 사진 → (첫 장과 같은 사진 자리면) 그 자리 사진 → 기본 사진
 function srcOf(t, st, i, j) {
@@ -175,7 +164,7 @@ function Page({ t, i, card, name, imgs, props, ready, file, onText, onPhoto }) {
       <input ref={inputRef} type="file" accept="image/*" hidden onChange={async (e) => {
         const f = e.target.files?.[0]; e.target.value = '';
         if (!f) return;
-        try { onPhoto(target.current, { photo: await fileToDataUrl(f), adj: ADJ0 }); } catch { alert('이 사진은 열 수 없어요. 다른 사진을 골라 주세요.'); }
+        try { onPhoto(target.current, { photo: await fileToDataUrl(f), adj: ADJ0 }); } catch { alert('고르신 사진이 열리지 않아 지금 사진을 그대로 두었어요. 이대로 저장하셔도 되고, 다른 사진을 고르셔도 돼요.'); }
       }} />
     </section>
   );
