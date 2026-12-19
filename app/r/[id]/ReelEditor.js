@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useRef, useState, useCallback } from 'react';
+import { useEffect, useRef, useState, useCallback, useMemo } from 'react';
 import { RW, RH, drawFrame, totalDur, sceneStarts } from '../../reel';
 import { load, save } from '../../store';
 import { fileToDataUrl } from '../../photoFile';
@@ -26,7 +26,7 @@ function makeVideoEl(blob) {
 const fmt = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 
 // 장면 하나 (멈춘 그림 + 사진/영상 넣기 + 글 고치기)
-function Scene({ i, sc, total, name, media, onText, onPick, onReset, onAdj, onStart, onSeek }) {
+function Scene({ i, sc, total, name, media, onText, onPick, onReset, onAdj, onStart, onSeek, onOff, canOff }) {
   const cRef = useRef(null);
   const inputRef = useRef(null);
   const drag = useRef(null);
@@ -61,6 +61,17 @@ function Scene({ i, sc, total, name, media, onText, onPick, onReset, onAdj, onSt
     if (!d) return;
     onAdj({ ...media.adj, ox: d.ox + (e.clientX - d.x) * d.k, oy: d.oy + (e.clientY - d.y) * d.k });
   };
+
+  if (sc.off) {
+    return (
+      <section className="sceneBox sceneOff">
+        <div className="cardHead">
+          <b>장면 {i + 1}{sc.m ? ` · ${sc.m}월` : ''} <small>— 영상에서 뺐어요</small></b>
+          <button className="btn small" onClick={() => onOff(false)}>➕ 다시 넣기</button>
+        </div>
+      </section>
+    );
+  }
 
   return (
     <section className="sceneBox">
@@ -115,6 +126,7 @@ function Scene({ i, sc, total, name, media, onText, onPick, onReset, onAdj, onSt
           <button className="btn" onClick={() => setAdjusting(true)}>↔ 위치</button>
           {kind !== 'default' && <button className="btn" onClick={onReset}>↺ 기본 사진</button>}
           <button className="btn" onClick={onSeek}>▶ 여기부터 보기</button>
+          <button className="btn" disabled={!canOff} onClick={() => onOff(true)}>🗑 이 장면 빼기</button>
         </div>
       )}
       {kind === 'video' && media.src.duration > sc.dur + 0.2 && (
@@ -156,8 +168,11 @@ export default function ReelEditor({ t }) {
   const pcRef = useRef(null);
   const playRef = useRef({ raf: 0, t0: 0, from: 0 });
 
-  const total = totalDur(st.scenes);
-  const starts = sceneStarts(st.scenes);
+  // 뺀 장면(off)은 미리보기·영상에서 건너뛴다. on = 남은 장면의 원래 번호
+  const on = useMemo(() => st.scenes.map((s, i) => (s.off ? -1 : i)).filter((i) => i >= 0), [st.scenes]);
+  const act = useMemo(() => on.map((i) => st.scenes[i]), [on, st.scenes]);
+  const total = totalDur(act);
+  const starts = sceneStarts(act);
 
   // 예전에 고친 내용 불러오기 (불러오기 전에는 절대 저장하지 않음)
   useEffect(() => {
@@ -216,34 +231,37 @@ export default function ReelEditor({ t }) {
   viewRef.current = view;
   const stRef = useRef(st);
   stRef.current = st;
+  const actRef = useRef({ on, act });
+  actRef.current = { on, act };
 
   // 큰 미리보기 그리기
   const drawAt = useCallback((tt) => {
     const c = pcRef.current;
     if (!c) return;
-    const s = stRef.current;
+    const s = stRef.current, a = actRef.current;
     const ctx = c.getContext('2d');
     ctx.setTransform(c.width / RW, 0, 0, c.width / RW, 0, 0);
-    drawFrame(ctx, { scenes: s.scenes, name: s.name, t: tt, media: (k) => viewRef.current[k] });
+    drawFrame(ctx, { scenes: a.act, name: s.name, t: tt, media: (k) => viewRef.current[a.on[k]] });
   }, []);
-  useEffect(() => { if (!playing && fontOk) drawAt(now); });
+  useEffect(() => { if (!playing && fontOk) drawAt(Math.min(now, total)); });
 
   const stopVideos = () => viewRef.current.forEach((m) => m?.video && !m.src.paused && m.src.pause());
   const play = (from = 0) => {
     cancelAnimationFrame(playRef.current.raf);
-    const s = stRef.current;
-    const sts = sceneStarts(s.scenes);
-    const tot = totalDur(s.scenes);
+    const { on: ons, act: sc } = actRef.current;
+    const sts = sceneStarts(sc);
+    const tot = totalDur(sc);
     playRef.current.t0 = performance.now();
     playRef.current.from = from >= tot - 0.1 ? 0 : from;
     setPlaying(true);
     const tick = () => {
       const tt = playRef.current.from + (performance.now() - playRef.current.t0) / 1000;
       if (tt >= tot) { stopVideos(); setPlaying(false); setNow(0); return; }
-      viewRef.current.forEach((m, k) => {
+      viewRef.current.forEach((m, j) => {
         if (!m?.video) return;
         const v = m.src;
-        const vis = tt >= sts[k] - 0.5 && tt < sts[k] + s.scenes[k].dur;
+        const k = ons.indexOf(j);
+        const vis = k >= 0 && tt >= sts[k] - 0.5 && tt < sts[k] + sc[k].dur;
         if (vis) {
           const want = m.start + Math.max(0, tt - sts[k]);
           if (Math.abs(v.currentTime - want) > 0.35 && want < v.duration) v.currentTime = want;
@@ -304,14 +322,16 @@ export default function ReelEditor({ t }) {
     setJob({ p: 0 });
     try {
       const mod = await import('../../reelExport');
-      const medias = s.picks.map((p, i) => {
+      const { on: ons, act: scenes } = actRef.current;
+      const medias = ons.map((i) => {
+        const p = s.picks[i];
         const m = viewRef.current[i];
         if (p.kind === 'video') return { kind: 'video', blob: vblobs[i], start: p.start || 0, dur: m?.src?.duration, adj: p.adj };
         return { kind: 'photo', def: p.kind === 'default', img: m?.src, adj: p.adj };
       });
       const fast = await mod.supportsFastExport();
       const fn = fast ? mod.exportReel : mod.exportReelRealtime;
-      const blob = await fn({ scenes: s.scenes, name: s.name, medias, onProgress: (p) => setJob({ p, slow: !fast }) });
+      const blob = await fn({ scenes, name: s.name, medias, onProgress: (p) => setJob({ p, slow: !fast }) });
       const ext = blob.type.includes('mp4') ? 'mp4' : 'webm';
       const fname = `${(s.name || '릴스').replace(/[\\/:*?"<>|\s]/g, '')}_릴스.${ext}`;
       setJob({ blob, url: URL.createObjectURL(blob), file: new File([blob], fname, { type: blob.type }), name: fname });
@@ -324,8 +344,8 @@ export default function ReelEditor({ t }) {
   };
 
   const canShare = job?.file && typeof navigator !== 'undefined' && navigator.canShare && navigator.canShare({ files: [job.file] });
-  const mine = st.picks.filter((p) => p.kind !== 'default').length;
-  const k = starts.findIndex((s0, i) => now < s0 + st.scenes[i].dur);
+  const mine = on.filter((i) => st.picks[i].kind !== 'default').length;
+  const k = starts.findIndex((s0, i) => now < s0 + act[i].dur);
 
   return (
     <main className="wrap">
@@ -340,6 +360,7 @@ export default function ReelEditor({ t }) {
         <ol>
           <li>어린이집 이름을 적어요</li>
           <li>장면마다 <b>📷 내 사진·영상 넣기</b> (안 바꾸면 기본 사진 그대로)</li>
+          <li>필요 없는 달(장면)은 <b>빼기</b>를 눌러 빼요</li>
           <li>글을 고치고 싶으면 장면 옆 글칸을 눌러 고쳐요</li>
           <li>맨 아래 <b>🎬 영상 만들기</b> → <b>사진첩에 저장</b></li>
         </ol>
@@ -353,6 +374,23 @@ export default function ReelEditor({ t }) {
         <div className="hint">영상 맨 아래와 게시물 글의 #해시태그가 함께 바뀌어요.</div>
       </section>
 
+      <section className="nameBox pickBox">
+        <b>{t.scenes.some((s) => s.m) ? '📅 영상에 넣을 달 고르기' : '🎞 영상에 넣을 장면 고르기'}</b>
+        <div className="chips">
+          {st.scenes.map((sc, i) => {
+            const label = sc.m ? `${sc.m}월` : i === 0 ? '첫 장면' : i === st.scenes.length - 1 ? '끝 장면' : `장면 ${i + 1}`;
+            return (
+              <button key={i} className={'chip' + (sc.off ? '' : ' on')}
+                disabled={!sc.off && on.length <= 1}
+                onClick={() => { pause(); setNow(0); setScene(i, { off: !sc.off }); }}>
+                {sc.off ? '' : '✔ '}{label}
+              </button>
+            );
+          })}
+        </div>
+        <div className="hint">눌러서 빼거나 다시 넣어요. 뺀 달은 달력이 그냥 넘어가고, 남은 장면으로만 영상을 만들어요.</div>
+      </section>
+
       <section className="player">
         <div className="playerBox">
           <canvas ref={pcRef} width={540} height={960} onClick={() => (playing ? pause() : play(now))} />
@@ -364,7 +402,7 @@ export default function ReelEditor({ t }) {
             onChange={(e) => { pause(); setNow(+e.target.value); }} />
           <span className="time">{fmt(now)} / {fmt(total)}</span>
         </div>
-        <div className="hint">지금 장면 {k + 1} · 음악은 인스타그램에 올릴 때 「오디오」에서 골라요.</div>
+        <div className="hint">지금 장면 {(on[k] ?? on[on.length - 1]) + 1} · 음악은 인스타그램에 올릴 때 「오디오」에서 골라요.</div>
       </section>
 
       {st.scenes.map((sc, i) => (
@@ -374,7 +412,9 @@ export default function ReelEditor({ t }) {
           onReset={() => { setJob(null); setPick(i, fresh().picks[i]); }}
           onAdj={(adj) => { setJob(null); setPick(i, { adj }); }}
           onStart={(v) => { setJob(null); setPick(i, { start: v }); const m = viewRef.current[i]; if (m?.video) m.src.currentTime = v; }}
-          onSeek={() => { play(starts[i]); document.querySelector('.player')?.scrollIntoView({ behavior: 'smooth' }); }} />
+          canOff={on.length > 1}
+          onOff={(off) => { pause(); setNow(0); setScene(i, { off }); }}
+          onSeek={() => { play(starts[on.indexOf(i)]); document.querySelector('.player')?.scrollIntoView({ behavior: 'smooth' }); }} />
       ))}
 
       <section className="caption">
@@ -408,7 +448,7 @@ export default function ReelEditor({ t }) {
           </>
         ) : (
           <>
-            <div className="saveInfo">{job?.err ? '⚠ 만들지 못했어요: ' + job.err : `영상 ${Math.round(total)}초 · 장면 ${st.scenes.length}개 (내 사진·영상 ${mine}개)`}</div>
+            <div className="saveInfo">{job?.err ? '⚠ 만들지 못했어요: ' + job.err : `영상 ${Math.round(total)}초 · 장면 ${act.length}개${act.length < st.scenes.length ? ` (${st.scenes.length - act.length}개 뺌)` : ''} (내 사진·영상 ${mine}개)`}</div>
             <div className="row">
               {job?.url ? (
                 <button className="btn primary big" onClick={() => document.querySelector('.result')?.scrollIntoView({ behavior: 'smooth' })}>✅ 완성된 영상 보기·저장</button>
