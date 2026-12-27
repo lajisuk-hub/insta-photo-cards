@@ -69,7 +69,11 @@ export default function Editor() {
   const [fail, setFail] = useState(false);
   const [copied, setCopied] = useState(false);
   const made = useRef([]);
-  useEffect(() => { load(KEY).then((v) => setSt(v?.cards?.length === CARDS.length ? v : fresh())); }, []);
+  useEffect(() => { load(KEY).then((v) => {
+    const f = fresh();   // 본문글 가짓수가 바뀌면 글만 새것으로, 카드에 넣은 사진·글은 그대로
+    if (v?.cards?.length !== CARDS.length) return setSt(f);
+    setSt(v.caps?.length === f.caps.length ? v : { ...v, cap: 0, caps: f.caps });
+  }); }, []);
   // 바뀔 때마다 저장하고, 잠깐 쉬면 받을 그림을 미리 만들어 둔다(눌렀을 때 바로 받아지게)
   const ver = st?.ver, cards = st?.cards;
   useEffect(() => { if (!st) return; const t = setTimeout(() => save(KEY, st), 400); return () => clearTimeout(t); }, [st]);
@@ -138,7 +142,8 @@ export default function Editor() {
         {CAPTIONS.map((c, i) => <button key={i} aria-pressed={st.cap === i} onClick={() => setSt((p) => ({ ...p, cap: i }))}>{c.name}{c.best ? ' (추천)' : ''}</button>)}
       </div>
       <textarea id="mealcap" aria-label="본문글" className={s.cap} value={st.caps[st.cap]} onChange={(e) => { const v = e.target.value; setSt((p) => ({ ...p, caps: p.caps.map((t, k) => (k === p.cap ? v : t)) })); }} />
-      <button className="btn primary big" onClick={copy}>{copied ? '✓ 복사했어요' : '📋 본문글 복사하기'}</button>
+      {CAPTIONS[st.cap].note && <p className={s.note}>⚠ {CAPTIONS[st.cap].note}</p>}
+      <button className="btn primary big" style={{ marginTop: 10 }} onClick={copy}>{copied ? '✓ 복사했어요' : '📋 본문글 복사하기'}</button>
 
       <h2 className={s.h2}>4. 카드 한 장씩 받기</h2>
       <div className={s.ones}>
